@@ -45,3 +45,19 @@ const benzer=(a,b)=>{let s=0,n=0;for(let i=0;i<a.length;i++){s+=a[i]*b[i];n+=b[i
 export function tahmin(ornekler,w){
   const puan={};for(const o of ornekler)(puan[o.s]??=[]).push(Math.max(...o.w.map(x=>benzer(w[0],x))));
   return Object.entries(puan).map(([s,p])=>{p.sort((a,b)=>b-a);const k=p.slice(0,2);return[s,k.reduce((a,b)=>a+b,0)/k.length]}).sort((a,b)=>b[1]-a[1])[0][0]}
+
+/** Ağız hareketinin özeti (50 ms adımlarla): en hızlı an, ilk ve son hareket, hareketli sürenin oranı, baş ile son arasındaki fark */
+export function olcu(kareler,zaman){
+  const P=kareler.map(hizala),t=zaman.map(z=>z-zaman[0]),g=esit(0,SURE,41);
+  let L=ara(g,t,P.map(p=>{const s=new Float64Array(2*ND);let ax=0,ay=0;for(let i=0;i<ND;i++){ax+=p[3*i]/ND;ay+=p[3*i+1]/ND}for(let i=0;i<ND;i++){s[2*i]=p[3*i]-ax;s[2*i+1]=p[3*i+1]-ay}return s}));
+  L=L.map((s,i)=>s.map((x,k)=>.25*L[Math.max(0,i-1)][k]+.5*x+.25*L[Math.min(40,i+1)][k]));
+  const fark=(a,b)=>Math.sqrt(a.reduce((q,x,k)=>q+(x-b[k])**2,0)/ND),v=[];for(let i=0;i<40;i++)v.push(fark(L[i],L[i+1]));
+  const tepe=Math.max(...v),esik=Math.max(.02,.2*tepe),h=v.map((x,i)=>x>esik?i:-1).filter(i=>i>=0);
+  return{tepe,bas:h[0]??40,son:h.at(-1)??0,oran:h.length/40,acik0:fark(L[0],L[40])}}
+
+/** Kelime bir kez ve zamanında söylendi mi? Tamamsa null, değilse kişiye söylenecek söz. Sınırlar 29.12.2026'da 80 düzgün, 40 karışık kayda bakılarak kondu. */
+export function denetle(kareler,zaman){const o=olcu(kareler,zaman);
+  if(o.tepe<.045)return"Ağzın hiç oynamadı, dudağını oynatarak söyle";
+  if(o.bas===0&&o.acik0>.12)return"Biraz erken başladın, yeşili bekle";
+  if(o.son>=38||o.oran>.65)return"Bir kez söyle, sonra ağzını kapat";
+  return null}
