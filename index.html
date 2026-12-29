@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='16' rx='14' ry='9' fill='%23d3203f'/%3E%3Cellipse cx='16' cy='16' rx='9' ry='3' fill='%2343101f'/%3E%3C/svg%3E">
 <style>
 :root{--zemin:#ffd1d6;--koyu:#43101f;--dudak:#d3203f;--acik:#fff4f3;--yesil:#0c7a43}
-*{box-sizing:border-box}[hidden]{display:none!important}
+*{box-sizing:border-box}[hidden]{display:none!important}#kayit:not(.oyun) #geri[hidden]{display:block!important;visibility:hidden}
 html{color-scheme:light}body{margin:0;background:var(--zemin);color:var(--koyu);font:19px/1.45 ui-rounded,"SF Pro Rounded",system-ui,Roboto,"Noto Sans",sans-serif;overflow-x:clip}
 main{min-height:100svh;max-width:560px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 section{flex:1;display:flex;flex-direction:column;gap:14px}
@@ -46,7 +46,7 @@ details{background:var(--acik);border-radius:16px;padding:12px 16px;font-size:16
   <path id="ust" d="M12 60C44 34 76 14 98 16c10 1 16 8 22 8s12-7 22-8c22-2 54 18 86 44-30-8-58-14-78-14-12 0-18 5-30 5s-18-5-30-5c-20 0-48 6-78 14Z" fill="#d3203f"/>
   <path id="alt" d="M12 60c30 14 60 24 108 24s78-10 108-24c-24 36-62 58-108 58S36 96 12 60Z" fill="#d3203f"/>
  </svg>
- <ol><li>Ekrana bir kelime gelir. Ağzın kapalı bekle.</li><li>Ekran <b>yeşil</b> olunca kelimeyi <b>ses çıkarmadan bir kez</b> söyle, sonra ağzını kapat.</li><li>45 kelime var, 4 dakika kadar sürer. Biri seslenirse Durdur'a bas.</li></ol>
+ <ol><li>Ekrana bir kelime gelir. Oku, hazır olunca <b>Hazırım</b>'a bas.</li><li>Ekran <b>yeşil</b> olunca kelimeyi <b>ses çıkarmadan bir kez</b> söyle, sonra ağzını kapat.</li><li>Sen basmadan sonraki kelimeye geçmez, acele etme. 45 kelime, 5 dakika kadar sürer.</li></ol>
  <details><summary>Görüntüm ne oluyor?</summary><p>Fotoğrafın ya da videon kaydedilmez. Telefon yüzündeki 65 noktanın yerini bulur, yalnız bu noktaların sayıları saklanır. Sayfa hiçbir yere kendiliğinden bir şey göndermez. En sonda dosyayı sen gönderirsin, istemezsen göndermezsin.</p><p>18 yaşından küçüksen önce annene ya da babana söyle.</p></details>
  <div id="hata" hidden role="alert"></div>
  <div id="yukle" hidden><p id="yukleyazi" class="kucuk">Hazırlanıyor</p><div class="cubuk"><i id="yuklecubuk"></i></div></div>
@@ -59,7 +59,7 @@ details{background:var(--acik);border-radius:16px;padding:12px 16px;font-size:16
  <div id="sahne"><div id="kelime"></div><div id="altyazi"></div><div id="sure"><i></i></div></div>
  <div class="cubuk" id="ilercubuk"><i id="iler"></i></div>
  <button id="basla" disabled>Başla</button>
- <button id="geri" class="ikinci">Son kelime olmadı, tekrar sor</button>
+ <button id="geri" class="ikinci">Öncekini yeniden söyle</button>
  <button id="don" class="ikinci" hidden>Geri dön</button>
 </section>
 
@@ -77,11 +77,11 @@ details{background:var(--acik);border-radius:16px;padding:12px 16px;font-size:16
 <script type="module">
 import {SEC,NS,SABIT,NA,KOMUT,SURE,ozellik,tahmin,denetle} from "./tanima.js?v=2";
 const $=q=>document.querySelector(q),bekle=ms=>new Promise(r=>setTimeout(r,ms)),yerel=location.hostname==="127.0.0.1";
-const TUR=5,HAZIR=1500,ARA=300,TEKRAR=2,MOLA=[18,36],OLCEK=32;
+const TUR=5,HAZIR=1000,TEKRAR=2,OLCEK=32;
 const BOS=["Ağzın kapalı dursun","Gülümse","Yutkun","Dudağını ıslat","Esner gibi yap","Bir şey çiğner gibi yap","Sessizce de: pencere","Sessizce de: yarın","Sessizce de: çay içelim","Sessizce de: tamam mı","Başını hafif çevir"];
 const karistir=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const kimlik=[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,"0")).join("");
-let bulucu=null,akis=null,klipler=[],kuyruk=[],caliyor=false,kosu=0,son=null,oyun=false,kayitta=false,ust=0,sonzaman=0,kontrolZ=0,uyanik=null,gonderildi=false,dogru=0,deneme=0,sayi=0,denetim=true;
+let bulucu=null,akis=null,klipler=[],kuyruk=[],caliyor=false,iptal=false,kilit=0,son=null,oyun=false,kayitta=false,sonzaman=0,kontrolZ=0,uyanik=null,gonderildi=false,dogru=0,deneme=0,denetim=true;
 
 function plan(){const q=[{deneme:1,s:"kaydet",y:"Kaydet"},{deneme:1,s:"hatirla",y:"Hatırla"},{deneme:1,s:"hicbiri",y:"Gülümse"}],bos=karistir([...BOS]);
  for(let b=0;b<TUR;b++)q.push(...karistir([...Object.keys(KOMUT),"hicbiri"]).map(s=>({b,s,y:KOMUT[s]||bos[b]})));return q}
@@ -89,7 +89,8 @@ const TOPLAM=TUR*9;
 function goster(id){for(const s of["giris","kayit","bitti"])$("#"+s).hidden=s!==id;document.body.className="";scrollTo(0,0)}
 function sahne(k,a="",soyle=false){$("#kelime").textContent=k;$("#kelime").className=k.length>9?"uzun":"";$("#altyazi").textContent=a;document.body.className=soyle?"soyle":""}
 function mesaj(m,iyi){$("#mesaj").textContent=m;$("#kutu").className=iyi===undefined?"":iyi?"iyi":"kotu"}
-function sayac(){$("#iler").style.width=100*klipler.length/TOPLAM+"%";$("#sayac").textContent=oyun?(deneme?`${deneme} denemede ${dogru} doğru`:""):`${klipler.length} / ${TOPLAM}`}
+function kalici(m,iyi){mesaj(m,iyi);kilit=Date.now()+2200}
+function sayac(){$("#iler").style.width=100*klipler.length/TOPLAM+"%";$("#sayac").textContent=oyun?(deneme?`${deneme} denemede ${dogru} doğru`:""):kuyruk[0]?.deneme?"Önce üç deneme":`${klipler.length} / ${TOPLAM}`}
 function hata(m){$("#hata").textContent=m;$("#hata").hidden=!m}
 
 async function indir(url,boy,ilerle){const r=await fetch(url);if(!r.ok)throw Error("indirme "+r.status);const o=r.body.getReader(),P=[];let n=0;
@@ -109,7 +110,7 @@ function oku(){const v=$("#v"),w=v.videoWidth,h=v.videoHeight;if(!w)return null;
  const L=bulucu.detectForVideo(v,z).faceLandmarks[0];if(!L)return null;const N=new Float32Array(3*NS);SEC.forEach((p,i)=>{N[3*i]=L[p].x*w;N[3*i+1]=L[p].y*h;N[3*i+2]=L[p].z*w});return N}
 const gozArasi=N=>Math.hypot(N[3*NA]-N[3*(NA+2)],N[3*NA+1]-N[3*(NA+2)+1]);
 function kontrol(){clearInterval(kontrolZ);kontrolZ=setInterval(()=>{if(caliyor||kayitta||!akis)return;let N=null;try{N=oku()}catch{}
- const d=!N?"Yüzünü göremiyorum":gozArasi(N)<75?"Biraz yaklaş":"";mesaj(d||"Yüzün iyi görünüyor",!d);$("#basla").disabled=!!d},400)}
+ const d=!N?"Yüzünü göremiyorum":gozArasi(N)<75?"Biraz yaklaş":"";if(d||Date.now()>kilit)mesaj(d||"Yüzün iyi görünüyor",!d);$("#basla").disabled=!!d},400)}
 
 async function cek(){kayitta=true;const v=$("#v"),K=[],Z=[];let kare=0,sonT=-1;const bas=performance.now();
  await new Promise(bit=>{let durdu=false;const son=()=>{if(!durdu){durdu=true;bit()}};const adim=()=>{if(durdu)return;const n=performance.now()-bas;if(n>=SURE*1000)return son();
@@ -118,21 +119,15 @@ async function cek(){kayitta=true;const v=$("#v"),K=[],Z=[];let kare=0,sonT=-1;c
  kayitta=false;if(kare<12*SURE)return{neden:"Telefon yetişemedi, daha aydınlık bir yerde dene"};if(K.length<.9*kare)return{neden:"Yüzün görünmedi"};
  if(gozArasi(K[K.length>>1])<60)return{neden:"Biraz yaklaş"};return{K,Z}}
 
-function dur(k="Durdu",a="Hazır olunca devam et"){caliyor=false;kosu++;$("#basla").textContent="Devam et";$("#geri").hidden=!son;sahne(k,a)}
-async function kos(){if(caliyor)return;caliyor=true;const ben=++kosu;$("#basla").textContent="Durdur";$("#geri").hidden=true;mesaj("Bana bak",true);
- while(caliyor&&ben===kosu){
-  if(!kuyruk.length){caliyor=false;kosu++;bitir();return}
-  const x=kuyruk.shift();mesaj("Bana bak",true);sahne(x.y,x.deneme?"deneme: ağzın kapalı bekle":"ağzın kapalı bekle");await bekle(x.deneme?2200:HAZIR);
-  if(!caliyor||ben!==kosu){kuyruk.unshift(x);return}
-  sahne(x.y,x.s==="hicbiri"?"ŞİMDİ YAP":"ŞİMDİ, BİR KEZ",true);const r=await cek();
-  if(!caliyor||ben!==kosu){kuyruk.unshift(x);return}
-  const u=!r.neden&&denetim&&x.s!=="hicbiri"?denetle(r.K,r.Z):null;
-  if(u&&(x.dn||0)<TEKRAR){x.dn=(x.dn||0)+1;kuyruk.unshift(x);mesaj("Bir daha deneyelim",false);sahne("Bir daha",u);await bekle(2600);continue}
-  sahne("");if(r.neden){ust++;x.deneme?kuyruk.unshift(x):kuyruk.push(x);mesaj(r.neden,false);if(ust>=2){ust=0;dur("Bir sorun var",r.neden);return}await bekle(900)}
-  else{ust=0;mesaj("Bana bak",true);if(!x.deneme){klipler.push({...x,...r,u:u?1:0});son=x;sayi++;sayac()}}
-  await bekle(ARA);
-  if(x.deneme&&kuyruk[0]&&!kuyruk[0].deneme&&caliyor&&ben===kosu){dur("Deneme bitti","Hazırsan başlayalım");return}
-  if(!r.neden&&!x.deneme&&MOLA.includes(sayi)&&kuyruk.length&&caliyor&&ben===kosu){dur("Mola","Dudaklarını dinlendir");return}}}
+/** Sıradaki kelimeyi gösterir ve BEKLER. Kişi düğmeye basmadan hiçbir şey ilerlemez. */
+function siradaki(not){const x=kuyruk[0];if(!x){bitir();return}
+ sahne(x.y,not||(x.s==="hicbiri"?"Bunu yapacaksın. Hazır olunca düğmeye bas":"Hazır olunca düğmeye bas"));$("#basla").textContent=not?"Tekrar dene":"Hazırım";$("#geri").hidden=!son;sayac()}
+async function soyle(){const x=kuyruk[0];if(caliyor||!x)return;caliyor=true;iptal=false;$("#basla").disabled=true;$("#geri").hidden=true;mesaj("Bana bak",true);
+ sahne(x.y,"ağzın kapalı bekle");await bekle(HAZIR);sahne(x.y,x.s==="hicbiri"?"ŞİMDİ YAP":"ŞİMDİ, BİR KEZ",true);const r=await cek();
+ const u=iptal?"Yarıda kaldı":r.neden||(denetim&&x.s!=="hicbiri"?denetle(r.K,r.Z):null);
+ if(u&&(iptal||r.neden||(x.dn||0)<TEKRAR)){if(!iptal&&!r.neden)x.dn=(x.dn||0)+1;kalici("Bir daha deneyelim",false);siradaki(u)}
+ else{kuyruk.shift();if(!x.deneme){klipler.push({...x,...r,u:u?1:0});son=x}kalici(x.deneme&&!kuyruk[0]?.deneme?"Deneme bitti, şimdi başlıyoruz":"Oldu",true);siradaki()}
+ caliyor=false;$("#basla").disabled=!akis}
 function bitir(){kameraKapat();goster("bitti")}
 
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
@@ -145,8 +140,7 @@ async function gonder(){const f=dosya(),d=$("#gonderdurum");
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);gonderildi=true;d.textContent=`"${f.name}" dosyası indirildi. İndirilenler klasöründen gönderebilirsin.`}
 
 async function ac(o){oyun=o;hata("");try{await kamera()}catch(e){goster("giris");hata(e.name==="NotAllowedError"?"Kamera izni verilmedi. Tarayıcının ayarlarından bu sayfaya kamera izni verip tekrar dene.":e.name==="NotFoundError"?"Kamera bulunamadı.":"Kamera açılmadı. Bağlantıyı Safari ya da Chrome ile açmayı dene.");return}
- goster("kayit");$("#geri").hidden=true;$("#don").hidden=!o;$("#ilercubuk").hidden=o;$("#basla").disabled=true;$("#basla").textContent=o?"Söyle":"Başla";sayac();
- sahne(o?"Birini seç":"Hazır mısın?",o?Object.values(KOMUT).join(", "):"Telefonu göz hizasında tut");
+ goster("kayit");$("#kayit").className=o?"oyun":"";$("#geri").hidden=true;$("#don").hidden=!o;$("#ilercubuk").hidden=o;$("#basla").disabled=true;if(o){$("#basla").textContent="Söyle";sayac();sahne("Birini seç",Object.values(KOMUT).join(", "))}else siradaki();
  try{uyanik=await navigator.wakeLock?.request("screen")}catch{}kontrol()}
 async function oyna(){if(caliyor)return;caliyor=true;$("#basla").disabled=true;sahne("Hazır ol");await bekle(800);sahne("Söyle","ŞİMDİ, SESSİZCE",true);const r=await cek();
  if(r.neden)sahne("Olmadı",r.neden);else{sahne("Bakıyorum");await bekle(30);for(const k of klipler)k.w??=ozellik(k.K,k.Z);const s=tahmin(klipler,ozellik(r.K,r.Z));sahne(KOMUT[s]||"Komut değil",s==="hicbiri"?"gibi geldi":"dedin")}
@@ -156,11 +150,11 @@ $("#ac").onclick=async()=>{const d=$("#ac");d.disabled=true;hata("");
  if(!navigator.mediaDevices?.getUserMedia){hata("Bu tarayıcı kamerayı açamıyor. Bağlantıyı Safari ya da Chrome ile aç.");d.disabled=false;return}
  try{await kamera()}catch(e){d.disabled=false;await ac(false);return}
  try{await hazirla()}catch(e){console.error(e);kameraKapat();hata("Hazırlanamadı. İnterneti kontrol edip tekrar dene. Olmuyorsa telefon biraz eski olabilir.");$("#yukle").hidden=true;d.disabled=false;return}
- $("#yukle").hidden=true;d.disabled=false;kuyruk=plan();klipler=[];son=null;sayi=0;await ac(false)};
-$("#basla").onclick=()=>oyun?oyna():caliyor?dur():kos();
-$("#geri").onclick=()=>{if(!son||caliyor)return;const i=klipler.findLastIndex(k=>k.b===son.b&&k.s===son.s);if(i>=0){klipler.splice(i,1);kuyruk.push(son);mesaj(`"${son.y}" sonra tekrar sorulacak`,true);sayac()}son=null;$("#geri").hidden=true};
+ $("#yukle").hidden=true;d.disabled=false;kuyruk=plan();klipler=[];son=null;await ac(false)};
+$("#basla").onclick=()=>oyun?oyna():soyle();
+$("#geri").onclick=()=>{if(!son||caliyor)return;const i=klipler.findLastIndex(k=>k.b===son.b&&k.s===son.s);if(i>=0){klipler.splice(i,1);son.dn=0;kuyruk.unshift(son)}son=null;siradaki()};
 $("#don").onclick=()=>{if(kayitta)return;oyun=false;bitir()};$("#gonder").onclick=gonder;$("#oyun").onclick=()=>ac(true);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(caliyor&&!oyun)dur()}else if(akis&&!$("#kayit").hidden)kamera().catch(()=>mesaj("Kamera kapandı, sayfayı yenile",false))});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)iptal=true;else if(akis&&!$("#kayit").hidden)kamera().catch(()=>mesaj("Kamera kapandı, sayfayı yenile",false))});
 addEventListener("beforeunload",e=>{if(klipler.length&&!gonderildi)e.preventDefault()});
-if(yerel)window.__dene={durum:()=>({klip:klipler.length,kuyruk:kuyruk.length,caliyor}),dosya:async()=>dosya().text(),hizli:n=>{kuyruk=kuyruk.slice(0,n)},denetimsiz:()=>{denetim=false},ozellikler:()=>klipler.map(k=>({b:k.b,s:k.s,x:[...ozellik(k.K,k.Z)[0]]}))};
+if(yerel)window.__dene={durum:()=>({klip:klipler.length,kuyruk:kuyruk.length,caliyor,ilk:kuyruk[0]?.y}),dosya:async()=>dosya().text(),hizli:n=>{kuyruk=kuyruk.slice(0,n)},denetle:v=>{denetim=v},ozellikler:()=>klipler.map(k=>({b:k.b,s:k.s,x:[...ozellik(k.K,k.Z)[0]]}))};
 </script></body></html>
